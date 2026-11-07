@@ -44,6 +44,7 @@ const getDefaultValues = (docType: DocType): Record<string, string> => {
         date_sign: todayStr(),
         lieu_sign: "أولاد موسى",
         periode_essai: "true",
+        periode_essai_duree: "3",
         sexe: "Masculin",
 
       };
@@ -201,15 +202,35 @@ function ContractForm({ formData, setFormData, worker }: {
         {inp("lieu_sign", "مكان التحرير (Lieu de signature)", { placeholder: "أولاد موسى" })}
         {inp("date_sign", "تاريخ التحرير (Date de signature)", { type: "date" })}
       </div>
-      <label className="flex items-center gap-3 cursor-pointer p-3 border border-input rounded-md bg-muted/30 hover:bg-accent/30 transition-colors">
-        <Checkbox
-          checked={formData.periode_essai !== "false"}
-          onCheckedChange={(v) => set("periode_essai")(v ? "true" : "false")}
-        />
-        <span className="font-semibold text-sm">
-          تطبيق المدة التجريبية (3 أشهر) — Appliquer la période d'essai (3 mois)
-        </span>
-      </label>
+      <div className="p-3 border border-input rounded-md bg-muted/30 space-y-3">
+        <label className="flex items-center gap-3 cursor-pointer hover:bg-accent/30 transition-colors">
+          <Checkbox
+            checked={formData.periode_essai !== "false"}
+            onCheckedChange={(v) => set("periode_essai")(v ? "true" : "false")}
+          />
+          <span className="font-semibold text-sm">
+            تطبيق المدة التجريبية — Appliquer la période d'essai
+          </span>
+        </label>
+        {formData.periode_essai !== "false" && (
+          <div className="flex items-center gap-6 ps-8">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <Checkbox
+                checked={(formData.periode_essai_duree ?? "3") === "3"}
+                onCheckedChange={(v) => v && set("periode_essai_duree")("3")}
+              />
+              <span className="text-sm font-medium">3 أشهر — 3 mois</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <Checkbox
+                checked={formData.periode_essai_duree === "6"}
+                onCheckedChange={(v) => v && set("periode_essai_duree")("6")}
+              />
+              <span className="text-sm font-medium">6 أشهر — 6 mois</span>
+            </label>
+          </div>
+        )}
+      </div>
 
       <SectionHeader>2. معلومات العامل (Informations Salarié)</SectionHeader>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

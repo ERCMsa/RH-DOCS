@@ -28,6 +28,7 @@ function Article({ title, children, lang }: { title: string; children: React.Rea
 export default function ContractPreview({ worker, data, lang = "ar", logoDataUrl }: Props) {
   const dureeMois = parseInt(data.duree_mois || "12", 10) || 12;
   const periodeEssai = data.periode_essai !== "false";
+  const essaiSixMois = data.periode_essai_duree === "6";
   const isAr = lang === "ar";
 
   const pageStyle: React.CSSProperties = {
@@ -63,7 +64,9 @@ export default function ContractPreview({ worker, data, lang = "ar", logoDataUrl
       </Article>
       <Article lang="ar" title="المادة 04: المدة التجريبية">
         {periodeEssai
-          ? "يخضع المعني لمدة تجريبية قدرها (03) ثلاثة أشهر سارية المفعول ابتداءا من تاريخ ابرام العقد، وخلال الفترة التجريبية المحددة أعلاه يمكن لأي الطرفين فسخ هذا العقد وإنهاء علاقة العمل دون تعويض أو إشعار مسبق."
+          ? essaiSixMois
+            ? "يخضع المعني لمدة تجريبية قدرها (06) ستة أشهر سارية المفعول ابتداءا من تاريخ ابرام العقد، وخلال الفترة التجريبية المحددة أعلاه يمكن لأي الطرفين فسخ هذا العقد وإنهاء علاقة العمل دون تعويض أو إشعار مسبق."
+            : "يخضع المعني لمدة تجريبية قدرها (03) ثلاثة أشهر سارية المفعول ابتداءا من تاريخ ابرام العقد، وخلال الفترة التجريبية المحددة أعلاه يمكن لأي الطرفين فسخ هذا العقد وإنهاء علاقة العمل دون تعويض أو إشعار مسبق."
           : "لا يخضع المعني لمدة تجريبية (وذلك لتجديد العقد).."}
       </Article>
       <Article lang="ar" title="المادة 05 :مواقيت العمل">
@@ -103,7 +106,9 @@ export default function ContractPreview({ worker, data, lang = "ar", logoDataUrl
       </Article>
       <Article lang="fr" title="Article 04 : Période d'essai">
         {periodeEssai
-          ? "Le concerné est soumis à une période d'essai de trois (03) mois à compter de la date de conclusion du contrat. Pendant cette période, chacune des parties peut résilier le contrat sans indemnité ni préavis."
+          ? essaiSixMois
+            ? "Le concerné est soumis à une période d'essai de six (06) mois à compter de la date de conclusion du contrat. Pendant cette période, chacune des parties peut résilier le contrat sans indemnité ni préavis."
+            : "Le concerné est soumis à une période d'essai de trois (03) mois à compter de la date de conclusion du contrat. Pendant cette période, chacune des parties peut résilier le contrat sans indemnité ni préavis."
           : "Le concerné n'est pas soumis à une période d'essai (renouvellement de contrat)."}
       </Article>
       <Article lang="fr" title="Article 05 : Horaires de travail">

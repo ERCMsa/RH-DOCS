@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -18,7 +18,6 @@ export type Database = {
         Row: {
           absence_date: string
           created_at: string
-          document_id: string | null
           id: string
           reason: string | null
           updated_at: string
@@ -27,7 +26,6 @@ export type Database = {
         Insert: {
           absence_date: string
           created_at?: string
-          document_id?: string | null
           id?: string
           reason?: string | null
           updated_at?: string
@@ -36,20 +34,12 @@ export type Database = {
         Update: {
           absence_date?: string
           created_at?: string
-          document_id?: string | null
           id?: string
           reason?: string | null
           updated_at?: string
           worker_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "absences_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "documents"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "absences_worker_id_fkey"
             columns: ["worker_id"]
@@ -439,8 +429,6 @@ export type Database = {
         | "UNITE_ONE"
         | "UNITE_TWO"
         | "GERANT"
-        | "ADRAR"
-        | "DIRECTEUR"
       validation_status: "PENDING" | "VALIDATED" | "REJECTED"
     }
     CompositeTypes: {
@@ -587,8 +575,6 @@ export const Constants = {
         "UNITE_ONE",
         "UNITE_TWO",
         "GERANT",
-        "ADRAR",
-        "DIRECTEUR",
       ],
       validation_status: ["PENDING", "VALIDATED", "REJECTED"],
     },

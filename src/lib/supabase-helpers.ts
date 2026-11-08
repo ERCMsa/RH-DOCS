@@ -145,6 +145,45 @@ export async function getDepartmentHeads() {
   return data;
 }
 
+/**
+ * Signataires imprimés dans les visas d'un bon (sortie / entrée / absence).
+ * Les noms viennent des validateurs réellement enregistrés sur le document
+ * (`responsible_validator_id` / `rh_validator_id`). La fonction SQL est
+ * SECURITY DEFINER : sans elle, la RLS de `profiles` empêcherait un chef de
+ * service ou un RH de lire le nom de l'autre validateur.
+ *
+ * En cas d'erreur (migration non déployée, document non validé…), on renvoie
+ * des valeurs nulles : le document s'affiche normalement, sans les noms.
+ */
+export type VisaSignatories = {
+  chef_full_name: string | null;
+  chef_position: string | null;
+  rh_full_name: string | null;
+};
+
+const EMPTY_SIGNATORIES: VisaSignatories = {
+  chef_full_name: null,
+  chef_position: null,
+  rh_full_name: null,
+};
+
+export async function getVisaSignatories(documentId: string): Promise<VisaSignatories> {
+  const { data, error } = await supabase.rpc("get_document_visa_signatories", {
+    p_document_id: documentId,
+  });
+  if (error) {
+    console.warn("[Documents] Signataires indisponibles :", error.message);
+    return EMPTY_SIGNATORIES;
+  }
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) return EMPTY_SIGNATORIES;
+  return {
+    chef_full_name: row.chef_full_name ?? null,
+    chef_position: row.chef_position ?? null,
+    rh_full_name: row.rh_full_name ?? null,
+  };
+}
+
 // ===== Acomptes =====
 export type AcompteTransaction = {
   id: string;

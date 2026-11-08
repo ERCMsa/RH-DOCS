@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { DOCUMENT_TYPES, validateDocument } from "@/lib/supabase-helpers";
+import { DOCUMENT_TYPES, validateDocument, getVisaSignatories } from "@/lib/supabase-helpers";
 import { canValidateAsResponsible } from "@/lib/permissions";
 import { exportToPdf } from "@/lib/pdf-export";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,20 @@ export default function DocumentView() {
     enabled: !!id,
   });
 
+  const isBonDocument =
+    doc?.document_type === "bon_sortie" ||
+    doc?.document_type === "bon_entree" ||
+    doc?.document_type === "autorisation_absence";
+
+  // Noms imprimés dans les visas (chef de service / RH). La fonction SQL est
+  // SECURITY DEFINER : la RLS de profiles empêcherait sinon de lire le nom de
+  // l'autre validateur. Inutile pour les contrats / avertissements.
+  const { data: signatories } = useQuery({
+    queryKey: ["document-signatories", id],
+    queryFn: () => getVisaSignatories(id!),
+    enabled: !!id && isBonDocument,
+  });
+
   // Role-based validation: chef de service = user's role matches worker's department,
   // or a DIRECTEUR for CNC / MONTAGE / PRODUCTION. RH = user has RH role. ADMIN can do both.
   const worker = (doc as any)?.workers;
@@ -55,6 +69,7 @@ export default function DocumentView() {
       validateDocument(id!, r, authUser?.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["document", id] });
+      queryClient.invalidateQueries({ queryKey: ["document-signatories", id] });
       toast.success("Document validé");
     },
     onError: () => toast.error("Erreur de validation"),
@@ -92,7 +107,7 @@ export default function DocumentView() {
     if (typeof v === "string") formData[k] = v;
   }
 
-  const isBon = docType === "bon_sortie" || docType === "bon_entree" || docType === "autorisation_absence";
+  const isBon = isBonDocument;
   const isContract = docType === "contract";
   const isValidatedResp = doc.validated_by_responsible;
   const isValidatedRh = doc.validated_by_rh;
@@ -206,6 +221,7 @@ export default function DocumentView() {
           type={docType}
           worker={worker}
           data={formData}
+          signatories={signatories}
           validationStatus={isBon ? {
             validated_by_responsible: isValidatedResp,
             validated_by_rh: isValidatedRh,

@@ -1,4 +1,4 @@
-import type { Worker } from "@/lib/supabase-helpers";
+import type { Worker, VisaSignatories } from "@/lib/supabase-helpers";
 import logoErcm from "@/assets/logo-ercm.png";
 import ContractPreview from "./ContractPreview"
 import { formatDateFR } from "@/lib/date-utils";
@@ -8,6 +8,8 @@ interface Props {
   type: "contract" | "bon_sortie" | "bon_entree" | "autorisation_absence" | "avertissement";
   worker: Worker;
   data: Record<string, string>;
+  /** Noms des validateurs (chef de service / RH), affichés seulement si le visa est validé. */
+  signatories?: VisaSignatories;
   validationStatus?: {
     validated_by_responsible?: boolean;
     validated_by_rh?: boolean;
@@ -45,9 +47,39 @@ function InfoGrid({ items }: { items: { label: string; value?: string | null }[]
   );
 }
 
-function VisaSection({ validationStatus }: { validationStatus?: Props["validationStatus"] }) {
+function VisaSection({
+  validationStatus,
+  signatories,
+}: {
+  validationStatus?: Props["validationStatus"];
+  signatories?: Props["signatories"];
+}) {
   const responsableValidated = validationStatus?.validated_by_responsible;
   const rhValidated = validationStatus?.validated_by_rh;
+
+  // Les noms ne sont affichés qu'une fois le visa correspondant validé.
+  const chefName = responsableValidated ? signatories?.chef_full_name?.trim() ?? "" : "";
+  const chefPost = chefName ? signatories?.chef_position?.trim() ?? "" : "";
+  const rhName = rhValidated ? signatories?.rh_full_name?.trim() ?? "" : "";
+
+  const nameBlockStyle: React.CSSProperties = {
+    marginTop: 48,
+    minHeight: 34,
+    textAlign: "center",
+  };
+  const nameStyle: React.CSSProperties = {
+    fontSize: 13,
+    fontWeight: 700,
+    color: "#1a1a2e",
+    margin: 0,
+  };
+  const postStyle: React.CSSProperties = {
+    fontSize: 11,
+    fontWeight: 500,
+    color: "#666",
+    margin: "2px 0 0 0",
+    fontStyle: "italic",
+  };
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, marginTop: 40 }}>
@@ -58,7 +90,13 @@ function VisaSection({ validationStatus }: { validationStatus?: Props["validatio
             VALIDÉ
           </div>
         )}
-        <div style={{ borderTop: "1px solid #999", paddingTop: 6, marginTop: 20 }}>
+        {(chefName || chefPost) && (
+          <div style={nameBlockStyle}>
+            {chefName && <p style={nameStyle}>{chefName}</p>}
+            {chefPost && <p style={postStyle}>{chefPost}</p>}
+          </div>
+        )}
+        <div style={{ borderTop: "1px solid #999", paddingTop: 6, marginTop: chefName || chefPost ? 12 : 20 }}>
           <p style={{ fontSize: 11, color: "#888", margin: 0, textAlign: "center" }}>Signature et Cachet</p>
         </div>
       </div>
@@ -69,7 +107,12 @@ function VisaSection({ validationStatus }: { validationStatus?: Props["validatio
             VALIDÉ
           </div>
         )}
-        <div style={{ borderTop: "1px solid #999", paddingTop: 6, marginTop: 20 }}>
+        {rhName && (
+          <div style={nameBlockStyle}>
+            <p style={nameStyle}>{rhName}</p>
+          </div>
+        )}
+        <div style={{ borderTop: "1px solid #999", paddingTop: 6, marginTop: rhName ? 12 : 20 }}>
           <p style={{ fontSize: 11, color: "#888", margin: 0, textAlign: "center" }}>Signature et Cachet</p>
         </div>
       </div>
@@ -117,7 +160,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function DocumentPreview({ type, worker, data, validationStatus }: Props) {
+export default function DocumentPreview({ type, worker, data, signatories, validationStatus }: Props) {
   const today = new Date().toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" });
 
   const pageStyle: React.CSSProperties = {
@@ -181,7 +224,7 @@ export default function DocumentPreview({ type, worker, data, validationStatus }
       <div style={pageStyle}>
         <DocHeader title="BON D AUTORISATION" subtitle="Sortie" reference={data.reference} />
         <InfoGrid items={sortieItems} />
-        <VisaSection validationStatus={validationStatus} />
+        <VisaSection validationStatus={validationStatus} signatories={signatories} />
         <DocFooter />
       </div>
     ),
@@ -190,7 +233,7 @@ export default function DocumentPreview({ type, worker, data, validationStatus }
       <div style={pageStyle}>
         <DocHeader title="BON D AUTORISATION" subtitle="Entrée" reference={data.reference} />
         <InfoGrid items={entreeItems} />
-        <VisaSection validationStatus={validationStatus} />
+        <VisaSection validationStatus={validationStatus} signatories={signatories} />
         <DocFooter />
       </div>
     ),
@@ -199,7 +242,7 @@ export default function DocumentPreview({ type, worker, data, validationStatus }
       <div style={pageStyle}>
         <DocHeader title="AUTORISATION D'ABSENCE" reference={data.reference} />
         <InfoGrid items={absenceItems} />
-        <VisaSection validationStatus={validationStatus} />
+        <VisaSection validationStatus={validationStatus} signatories={signatories} />
         <DocFooter />
       </div>
     ),

@@ -400,6 +400,14 @@ export type Database = {
         Args: never
         Returns: Database["public"]["Enums"]["user_role"]
       }
+      get_document_visa_signatories: {
+        Args: { p_document_id: string }
+        Returns: {
+          chef_full_name: string | null
+          chef_position: string | null
+          rh_full_name: string | null
+        }[]
+      }
       format_reference: {
         Args: { _kind: string; _seq: number; _year: number }
         Returns: string
@@ -429,6 +437,7 @@ export type Database = {
         | "UNITE_ONE"
         | "UNITE_TWO"
         | "GERANT"
+        | "DIRECTEUR"
       validation_status: "PENDING" | "VALIDATED" | "REJECTED"
     }
     CompositeTypes: {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
-import ContractPreview from "@/components/ContractPreview";
+import SimpleContract from "@/components/SimpleContract";
+import BaladnaContract from "@/components/BaladnaContract";
 import type { Worker } from "@/lib/supabase-helpers";
 
 const worker = {
@@ -28,15 +29,15 @@ const baseData: Record<string, string> = {
   wilaya_cni: "الجزائر",
 };
 
-describe("ContractPreview — numéro de sécurité sociale employeur", () => {
+describe("SimpleContract — numéro de sécurité sociale employeur", () => {
   it("affiche la valeur historique par défaut pour un ancien contrat sans champ", () => {
-    const { container } = render(<ContractPreview worker={worker} data={baseData} />);
+    const { container } = render(<SimpleContract worker={worker} data={baseData} />);
     expect(container.textContent).toContain("3537638638");
   });
 
   it("affiche le numéro saisi et peut remplacer la valeur par défaut", () => {
     const { container } = render(
-      <ContractPreview worker={worker} data={{ ...baseData, num_ss_employeur: "0150997443" }} />,
+      <SimpleContract worker={worker} data={{ ...baseData, num_ss_employeur: "0150997443" }} />,
     );
     expect(container.textContent).toContain("0150997443");
     expect(container.textContent).not.toContain("3537638638");
@@ -44,28 +45,28 @@ describe("ContractPreview — numéro de sécurité sociale employeur", () => {
 
   it("affiche un numéro modifié manuellement", () => {
     const { container } = render(
-      <ContractPreview worker={worker} data={{ ...baseData, num_ss_employeur: "123456789" }} />,
+      <SimpleContract worker={worker} data={{ ...baseData, num_ss_employeur: "123456789" }} />,
     );
     expect(container.textContent).toContain("123456789");
   });
 });
 
-describe("ContractPreview — type de pièce d'identité", () => {
+describe("SimpleContract — type de pièce d'identité", () => {
   it("utilise la carte nationale d'identité par défaut (anciens contrats)", () => {
-    const { container } = render(<ContractPreview worker={worker} data={baseData} />);
+    const { container } = render(<SimpleContract worker={worker} data={baseData} />);
     expect(container.textContent).toContain("الحامل لبطاقة التعريف البيومترية رقم");
   });
 
   it("affiche la mention passeport", () => {
     const { container } = render(
-      <ContractPreview worker={worker} data={{ ...baseData, type_piece_identite: "passport" }} />,
+      <SimpleContract worker={worker} data={{ ...baseData, type_piece_identite: "passport" }} />,
     );
     expect(container.textContent).toContain("الحامل لجواز السفر رقم");
   });
 
   it("affiche la mention permis de conduire biométrique", () => {
     const { container } = render(
-      <ContractPreview
+      <SimpleContract
         worker={worker}
         data={{ ...baseData, type_piece_identite: "permis_biometrique" }}
       />,
@@ -74,22 +75,22 @@ describe("ContractPreview — type de pièce d'identité", () => {
   });
 });
 
-describe("ContractPreview — article Baladna", () => {
+describe("SimpleContract / BaladnaContract — article Baladna", () => {
   it("n'ajoute pas l'article 07 au contrat simple", () => {
-    const { container } = render(<ContractPreview worker={worker} data={baseData} variant="simple" />);
+    const { container } = render(<SimpleContract worker={worker} data={baseData} />);
     expect(container.textContent).not.toContain("يمكن ذلك");
-    expect(container.textContent).toContain("المادة 15:دخول العقد حيز التنفيذ");
+    expect(container.textContent).toContain("المادة 15: دخول العقد حيز التنفيذ");
     expect(container.textContent).toContain("(15) خمسة عشرة مادة");
   });
 
   it("ajoute l'article 07 et renumérote les articles pour le contrat Baladna", () => {
     const { container } = render(
-      <ContractPreview worker={worker} data={baseData} variant="baladna" />,
+      <BaladnaContract worker={worker} data={baseData} />,
     );
     expect(container.textContent).toContain("المادة 07: يمكن ذلك");
     // Ancien article 07 -> 08, ancien article 15 -> 16.
-    expect(container.textContent).toContain("المادة 08:تعويض العطلة السنوية");
-    expect(container.textContent).toContain("المادة 16:دخول العقد حيز التنفيذ");
+    expect(container.textContent).toContain("المادة 08: تعويض العطلة السنوية");
+    expect(container.textContent).toContain("المادة 16: دخول العقد حيز التنفيذ");
     expect(container.textContent).toContain("(16) ستة عشرة مادة");
     expect(container.textContent).not.toContain("(15) خمسة عشرة مادة");
   });

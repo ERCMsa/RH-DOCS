@@ -1,6 +1,7 @@
 import type { Worker, VisaSignatories } from "@/lib/supabase-helpers";
 import logoErcm from "@/assets/logo-ercm.png";
-import ContractPreview from "./ContractPreview"
+import SimpleContract from "./SimpleContract"
+import BaladnaContract from "./BaladnaContract"
 import { formatDateFR } from "@/lib/date-utils";
 import { expandAbsenceDays } from "@/lib/absence-days";
 
@@ -254,11 +255,11 @@ export default function DocumentPreview({ type, worker, data, signatories, valid
     ),
 
     contract: (
-      <ContractPreview worker={worker} data={data} lang='ar' logoDataUrl={data.logoDataUrl || logoErcm} />
+      <SimpleContract worker={worker} data={data} logoDataUrl={data.logoDataUrl || logoErcm} />
     ),
 
     baladna_contract: (
-      <ContractPreview worker={worker} data={data} lang='ar' logoDataUrl={data.logoDataUrl || logoErcm} variant="baladna" />
+      <BaladnaContract worker={worker} data={data} logoDataUrl={data.logoDataUrl || logoErcm} />
     ),
 
     avertissement: (

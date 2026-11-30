@@ -20,7 +20,8 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import DocumentPreview from "@/components/DocumentPreview";
-import ContractPreview from "@/components/ContractPreview";
+import SimpleContract from "@/components/SimpleContract";
+import BaladnaContract from "@/components/BaladnaContract";
 import AvenantPreview, { AvenantData, EMPTY_AVENANT } from "@/components/AvenantPreview";
 import { WILAYAS_DATA, getCommunesByWilaya } from "@/data/wilayas";
 import { DUREE_OPTIONS, dureeArabicLabel, computeContractEnd, DEFAULT_SS_NUMBER, DEFAULT_IDENTITY_DOC_TYPE, SS_NUMBER_PATTERN, SS_NUMBER_OPTIONS, IDENTITY_DOC_OPTIONS, isContractDocType } from "@/lib/contract-helpers";
@@ -370,7 +371,6 @@ export default function GenerateDocument() {
     }
   }, [routeType, isEdit]);
 
-  const [lang, setLang] = useState<"ar" | "fr">("ar");
   const [logoDataUrl, setLogoDataUrl] = useState<string | undefined>(defaultLogo);
   const [showAvenant, setShowAvenant] = useState(false);
   const [avenant, setAvenant] = useState<AvenantData>({ ...EMPTY_AVENANT });
@@ -751,12 +751,8 @@ export default function GenerateDocument() {
         /* Contract: full-width form then full-width preview */
         <div className="space-y-6">
           <div className="panel space-y-6 p-6 w-full max-w-4xl mx-auto">
-            {/* Lang switch */}
-            <div className="flex flex-wrap items-end gap-4 justify-between border-b border-border pb-4">
-              <div className="flex gap-2">
-                <Button type="button" variant={lang === "ar" ? "default" : "outline"} size="sm" onClick={() => setLang("ar")}>عربي</Button>
-                <Button type="button" variant={lang === "fr" ? "default" : "outline"} size="sm" onClick={() => setLang("fr")}>Français</Button>
-              </div>
+            {/* Logo */}
+            <div className="flex items-end justify-end border-b border-border pb-4">
               <div className="flex items-center gap-3">
                 <img src={defaultLogo} alt="Logo ERCM" className="h-12 w-auto" />
               </div>
@@ -816,7 +812,11 @@ export default function GenerateDocument() {
 
           {selectedWorker && (
             <div id="document-preview">
-              <ContractPreview worker={selectedWorker} data={formData} lang={lang} logoDataUrl={logoDataUrl} variant={docType === "baladna_contract" ? "baladna" : "simple"} />
+              {docType === "baladna_contract" ? (
+                <BaladnaContract worker={selectedWorker} data={formData} logoDataUrl={logoDataUrl} />
+              ) : (
+                <SimpleContract worker={selectedWorker} data={formData} logoDataUrl={logoDataUrl} />
+              )}
               {showAvenant && (
                 <div ref={avenantRef}>
                   <AvenantPreview worker={selectedWorker} avenant={avenant} contractData={formData} logoDataUrl={logoDataUrl} />

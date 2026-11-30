@@ -25,6 +25,8 @@ interface RenewContractButtonProps {
   workerName?: string | null;
   /** Document contrat expiré à copier (le dernier contrat en date). */
   contract: { content: unknown } | null | undefined;
+  /** Type du contrat à renouveler (simple ou Baladna). */
+  documentType?: "contract" | "baladna_contract";
   variant?: "outline" | "secondary" | "ghost";
   size?: "sm" | "default";
   className?: string;
@@ -44,6 +46,7 @@ export default function RenewContractButton({
   workerId,
   workerName,
   contract,
+  documentType = "contract",
   variant = "outline",
   size = "sm",
   className,
@@ -78,8 +81,8 @@ export default function RenewContractButton({
       const newContent = { ...prevContent, date_debut: renewStart, date_fin: end };
       const doc = await createDocumentWithReference({
         worker_id: workerId,
-        document_type: "contract",
-        title: `Contrat de travail - ${workerName ?? ""}`.trim(),
+        document_type: documentType,
+        title: `${documentType === "baladna_contract" ? "Contrat Baladna" : "Contrat de travail"} - ${workerName ?? ""}`.trim(),
         content: newContent,
       } as any);
       await updateWorker(workerId, {

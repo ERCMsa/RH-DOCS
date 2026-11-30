@@ -18,6 +18,7 @@ const CHART_COLORS = [
   "hsl(151 55% 38%)",
   "hsl(271 60% 52%)",
   "hsl(36 92% 45%)",
+  "hsl(190 80% 40%)",
 ];
 
 function ChartTooltip({ active, payload, label }: any) {
@@ -111,7 +112,7 @@ export default function Statistics() {
       </PageHeader>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {typeCounts.map((t, i) => (
           <div key={t.name} className="panel p-5">
             <div className="flex items-center justify-between gap-3">

@@ -21,6 +21,7 @@ import {
   getSansContratExpiries,
   type ExpiryFilter,
 } from "@/lib/contract-utils";
+import { isContractDocType } from "@/lib/contract-helpers";
 
 export default function Contracts() {
   const queryClient = useQueryClient();
@@ -61,7 +62,7 @@ export default function Contracts() {
   const workerIdsWithContract = useMemo(() => {
     const ids = new Set<string>();
     for (const doc of scopedDocuments) {
-      if (doc.document_type === "contract" && doc.worker_id) ids.add(doc.worker_id);
+      if (isContractDocType(doc.document_type) && doc.worker_id) ids.add(doc.worker_id);
     }
     return ids;
   }, [scopedDocuments]);
@@ -81,7 +82,7 @@ export default function Contracts() {
   }, [scopedWorkers]);
 
   const contracts = useMemo(
-    () => scopedDocuments.filter((doc) => doc.document_type === "contract"),
+    () => scopedDocuments.filter((doc) => isContractDocType(doc.document_type)),
     [scopedDocuments],
   );
 
@@ -170,10 +171,11 @@ export default function Contracts() {
             // Le titre stocké est « Contrat de travail - <Nom> » : on n'affiche que le nom.
             const workerName =
               (doc.title ?? "")
-                .replace(/^Contrat\s+de\s+travail\s*[-–—:]\s*/i, "")
+                .replace(/^(Contrat\s+de\s+travail|Contrat\s+Baladna)\s*[-–—:]\s*/i, "")
                 .trim() ||
               (doc as any).workers?.full_name ||
               "Employé non renseigné";
+            const isBaladna = doc.document_type === "baladna_contract";
             const rowTint =
               contractExpiry?.status === "expired"
                 ? "bg-destructive/5"
@@ -208,6 +210,15 @@ export default function Contracts() {
                     {reference}
                   </span>
                 )}
+                    <span
+                      className={`ms-2 shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                        isBaladna
+                          ? "bg-primary/10 text-primary"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {isBaladna ? "Contrat Baladna" : "Contrat simple"}
+                    </span>
                     {` · ${formatDateFR(doc.created_at)}`}
                   </p>
                 </div>
@@ -225,11 +236,12 @@ export default function Contracts() {
                   (doc as any).worker_id &&
                   !resignedWorkerIds.has((doc as any).worker_id) &&
                   latestContractIds.has(doc.id) &&
-                  canDocument("contract", "create") && (
+                  canDocument(doc.document_type, "create") && (
                     <RenewContractButton
                       workerId={(doc as any).worker_id}
                       workerName={(doc as any).workers?.full_name ?? null}
                       contract={doc as any}
+                      documentType={doc.document_type as "contract" | "baladna_contract"}
                     />
                   )}
                 <div className="flex shrink-0 items-center gap-1">
@@ -238,7 +250,7 @@ export default function Contracts() {
                       <Eye className="h-4 w-4" />
                     </Button>
                   </Link>
-                  {canDocument("contract", "delete") && (
+                  {canDocument(doc.document_type, "delete") && (
                     <Button variant="ghost" size="icon" aria-label={`Supprimer ${doc.title}`} onClick={() => setToDelete({ id: doc.id, title: doc.title })}>
                       <Trash2 className="w-4 h-4 text-destructive" />
                     </Button>

@@ -5,9 +5,10 @@ export const MODULES = [
   { key: "payroll", label: "Paie / Acomptes" },
   { key: "leave", label: "Congés / Absences" },
   // « documents » contrôl l'accès aux ÉCRANS (routes gatées sur ce module) ;
-  // les 5 clés doc_* contrôlent ce qui est visible et supprimable par type.
+  // les 6 clés doc_* contrôlent ce qui est visible et supprimable par type.
   { key: "documents", label: "Documents — accès aux écrans" },
   { key: "doc_contract", label: "Documents — Contrats" },
+  { key: "doc_baladna_contract", label: "Documents — Contrats Baladna" },
   { key: "doc_bon_sortie", label: "Documents — Bons de sortie" },
   { key: "doc_bon_entree", label: "Documents — Bons d'entrée" },
   { key: "doc_autorisation_absence", label: "Documents — Autorisations d'absence" },
@@ -33,6 +34,7 @@ export const MODULE_PAGES: Partial<Record<ModuleKey, { path: string; label: stri
     { path: "/generate/contract", label: "Contrat" },
     { path: "/contracts", label: "Liste des contrats" },
   ],
+  doc_baladna_contract: [{ path: "/generate/baladna_contract", label: "Contrat Baladna" }],
   doc_bon_sortie: [{ path: "/generate/bon_sortie", label: "Bon de sortie" }],
   doc_bon_entree: [{ path: "/generate/bon_entree", label: "Bon d'entrée" }],
   doc_autorisation_absence: [{ path: "/generate/autorisation_absence", label: "Autorisation d'absence" }],
@@ -117,6 +119,7 @@ export function canValidateAsResponsible(args: {
 /** Modules de permission, un par type de document (nécessite l'accès « documents » pour les écrans). */
 export const DOC_TYPE_MODULES = [
   "doc_contract",
+  "doc_baladna_contract",
   "doc_bon_sortie",
   "doc_bon_entree",
   "doc_autorisation_absence",
@@ -126,6 +129,7 @@ export const DOC_TYPE_MODULES = [
 /** Mapping document_type -> module de permission. */
 export const DOCUMENT_TYPE_MODULE: Record<string, ModuleKey> = {
   contract: "doc_contract",
+  baladna_contract: "doc_baladna_contract",
   bon_sortie: "doc_bon_sortie",
   bon_entree: "doc_bon_entree",
   autorisation_absence: "doc_autorisation_absence",
@@ -151,6 +155,11 @@ export function hasDocTypeRow(perms: { module: string }[] | undefined): boolean 
  * RÈGLE ANTI-BLOCAGE : si l'utilisateur n'a AUCUNE ligne doc_* (comptes
  * hérités, jamais re-sauvegardés depuis l'ajout des types), on retombe sur
  * la permission « documents », afin qu'aucun écran ne devienne inaccessible.
+ *
+ * EXCEPTION BALADNA : ce type est nouveau et possède sa propre permission.
+ * Il ne doit jamais hériter du droit « documents » historique : sans ligne
+ * doc_baladna_contract explicite, l'accès est refusé (aucune autorisation
+ * nouvelle n'est accordée automatiquement).
  */
 export function canDocumentType(
   perms: PermissionRow[] | undefined,
@@ -159,7 +168,10 @@ export function canDocumentType(
   isAdmin: boolean,
 ): boolean {
   if (isAdmin) return true;
-  if (!hasDocTypeRow(perms)) return canAct(perms, "documents", action, false);
+  if (!hasDocTypeRow(perms)) {
+    if (type === "baladna_contract") return false;
+    return canAct(perms, "documents", action, false);
+  }
   const module = documentModule(type);
   if (!module) return false;
   return canAct(perms, module, action, false);

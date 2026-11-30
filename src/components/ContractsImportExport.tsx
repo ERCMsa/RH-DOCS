@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getWorkers, getDocuments, createDocument, createWorker, DOCUMENT_TYPES } from "@/lib/supabase-helpers";
+import { isContractDocType } from "@/lib/contract-helpers";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,7 +23,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function ContractsImportExport() {
-  const { can } = useAuth();
+  const { can, canDocument } = useAuth();
   const queryClient = useQueryClient();
   const { data: workers } = useQuery({ queryKey: ["workers"], queryFn: getWorkers });
   const { data: documents } = useQuery({ queryKey: ["documents"], queryFn: getDocuments });
@@ -34,7 +35,7 @@ export default function ContractsImportExport() {
   const [result, setResult] = useState<{ success: number; failed: number } | null>(null);
 
   const handleExport = () => {
-    const contracts = (documents || []).filter((d) => d.document_type === "contract");
+    const contracts = (documents || []).filter((d) => isContractDocType(d.document_type));
     if (contracts.length === 0) {
       toast.error("Aucun contrat à exporter");
       return;
@@ -346,7 +347,7 @@ export default function ContractsImportExport() {
 
   return (
     <>
-      {can("documents", "create") && (
+      {can("documents", "create") && canDocument("contract", "create") && (
         <Button onClick={() => setImportOpen(true)} className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
           استيراد (Importer) <Upload className="w-4 h-4" />
         </Button>

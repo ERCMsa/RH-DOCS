@@ -1,3 +1,5 @@
+import { isContractDocType } from "@/lib/contract-helpers";
+
 export const CONTRACT_DURATIONS = [
   { value: "1_mois", label: "1 mois", months: 1 },
   { value: "3_mois", label: "3 mois", months: 3 },
@@ -89,7 +91,7 @@ export function latestContractsByWorker<T extends ContractDocLike>(
 ): Map<string, T> {
   const latest = new Map<string, T>();
   for (const doc of documents ?? []) {
-    if (!doc || doc.document_type !== "contract") continue;
+    if (!doc || !isContractDocType(doc.document_type)) continue;
     const workerId = doc.worker_id;
     if (!workerId) continue;
     const current = latest.get(workerId);

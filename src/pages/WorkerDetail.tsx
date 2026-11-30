@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/StatCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CONTRACT_DURATIONS, computeEndDate, getContractStatus, formatDateFR, durationLabel } from "@/lib/contract-utils";
+import { isContractDocType } from "@/lib/contract-helpers";
 import { DEPARTMENTS } from "@/lib/departments";
 import { cn } from "@/lib/utils";
 
@@ -174,7 +175,7 @@ export default function WorkerDetail() {
   });
 
   // Dernier contrat de l'employé (documents triés par created_at desc)
-  const latestContract = (documents ?? []).find((d: any) => d.document_type === "contract");
+  const latestContract = (documents ?? []).find((d: any) => isContractDocType(d.document_type));
 
   const deleteMutation = useMutation({
     mutationFn: () => deleteWorker(id!),
@@ -225,7 +226,7 @@ export default function WorkerDetail() {
 
   const isBon = (type: string) => type === "bon_sortie" || type === "bon_entree" || type === "autorisation_absence";
   const contractStatus = getContractStatus((worker as any).date_fin_contrat);
-  const hasContractDoc = (documents ?? []).some((d: any) => d.document_type === "contract");
+  const hasContractDoc = (documents ?? []).some((d: any) => isContractDocType(d.document_type));
   const resignedAt = (worker as any).date_demission as string | null;
   // Onglet Documents : seuls les types autorisés (doc_*) sont visibles
   const visibleDocuments = (documents ?? []).filter(
@@ -492,11 +493,12 @@ export default function WorkerDetail() {
           </DialogContent>
         </Dialog>
         )}
-        {canManageContracts && can("employees", "edit") && (
+        {canManageContracts && can("employees", "edit") && canDocument(latestContract?.document_type ?? "contract", "create") && (
           <RenewContractButton
             workerId={id!}
             workerName={worker?.full_name}
             contract={latestContract}
+            documentType={(latestContract?.document_type as "contract" | "baladna_contract") ?? "contract"}
             variant="outline"
             size="default"
           />

@@ -2,6 +2,7 @@ import { formatDateFR } from "@/lib/date-utils";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getDocuments, deleteDocument, DOCUMENT_TYPES } from "@/lib/supabase-helpers";
+import { isContractDocType } from "@/lib/contract-helpers";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileText, Trash2, CheckCircle, Clock, Search, Eye, Building2 } from "lucide-react";
@@ -15,7 +16,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 
 // Les contrats disposent de leur propre page (/contracts).
 const DOCUMENT_TYPES_SANS_CONTRAT = Object.entries(DOCUMENT_TYPES).filter(
-  ([key]) => key !== "contract",
+  ([key]) => !isContractDocType(key),
 );
 
 export default function Documents() {
@@ -46,7 +47,7 @@ export default function Documents() {
   //  - un document d'un type non autorisé (doc_*) n'est jamais affiché ;
   //  - un document sans employé rattaché n'est visible qu'en portée globale.
   const nonContractDocuments = documents?.filter((doc) =>
-    doc.document_type !== "contract" &&
+    !isContractDocType(doc.document_type) &&
     canDocument(doc.document_type, "view") &&
     (isGlobalScope || canAccessWorker((doc as any).workers)),
   );

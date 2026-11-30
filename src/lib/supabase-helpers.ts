@@ -2,6 +2,11 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { parseAnyDate, toISODate } from "@/lib/date-utils";
 import { expandAbsenceDays } from "@/lib/absence-days";
+import {
+  CONTRACT_DOCUMENT_TYPES,
+  isContractDocType,
+  referenceKindForDocumentType,
+} from "@/lib/contract-helpers";
 
 type Worker = Database["public"]["Tables"]["workers"]["Row"];
 type WorkerInsert = Database["public"]["Tables"]["workers"]["Insert"];
@@ -20,7 +25,7 @@ export async function getWorkerIdsWithContract(): Promise<Set<string>> {
   const { data, error } = await supabase
     .from("documents")
     .select("worker_id")
-    .eq("document_type", "contract");
+    .in("document_type", [...CONTRACT_DOCUMENT_TYPES]);
   if (error) throw error;
   return new Set((data ?? []).map((d: any) => d.worker_id).filter(Boolean));
 }
@@ -29,7 +34,7 @@ export async function workerHasContract(workerId: string): Promise<boolean> {
   const { count, error } = await supabase
     .from("documents")
     .select("id", { count: "exact", head: true })
-    .eq("document_type", "contract")
+    .in("document_type", [...CONTRACT_DOCUMENT_TYPES])
     .eq("worker_id", workerId);
   if (error) throw error;
   return (count ?? 0) > 0;
@@ -93,13 +98,15 @@ export function formatReference(kind: string, year: number, seq: number) {
 }
 
 export async function previewNextReference(kind: string, year: number = new Date().getFullYear()) {
+  // Contrat simple et contrat Baladna partagent le même compteur.
+  const referenceKind = referenceKindForDocumentType(kind);
   const { data } = await (supabase as any)
     .from("reference_counters")
     .select("last_seq")
-    .eq("kind", kind)
+    .eq("kind", referenceKind)
     .eq("year", year)
     .maybeSingle();
-  return formatReference(kind, year, (Number(data?.last_seq) || 0) + 1);
+  return formatReference(referenceKind, year, (Number(data?.last_seq) || 0) + 1);
 }
 
 /** Crée un document et recopie la référence générée par la base dans son contenu. */
@@ -108,7 +115,7 @@ export async function createDocumentWithReference(doc: DocumentInsert) {
   const ref = (created as any).reference as string | null;
   if (!ref) return created;
   const content: Record<string, any> = { ...((doc.content as any) ?? {}), reference: ref };
-  if (doc.document_type === "contract") content.num_contrat = ref;
+  if (isContractDocType(doc.document_type)) content.num_contrat = ref;
   return updateDocument(created.id, { content });
 }
 
@@ -503,6 +510,7 @@ export async function deleteConge(id: string) {
 
 export const DOCUMENT_TYPES = {
   contract: { label: "Contrat de travail", icon: "FileText" },
+  baladna_contract: { label: "Contrat Baladna", icon: "FileText" },
   bon_sortie: { label: "Bon de sortie", icon: "LogOut" },
   bon_entree: { label: "Bon d'entrée", icon: "LogIn" },
   autorisation_absence: { label: "Autorisation d'absence", icon: "CalendarX" },

@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { DOCUMENT_TYPES, validateDocument, getVisaSignatories } from "@/lib/supabase-helpers";
 import { canValidateAsResponsible } from "@/lib/permissions";
+import { isContractDocType } from "@/lib/contract-helpers";
 import { exportToPdf } from "@/lib/pdf-export";
 import { Button } from "@/components/ui/button";
 import { Download, ArrowLeft, Printer, CheckCircle, Shield, AlertCircle, Pencil } from "lucide-react";
@@ -108,7 +109,7 @@ export default function DocumentView() {
   }
 
   const isBon = isBonDocument;
-  const isContract = docType === "contract";
+  const isContract = isContractDocType(docType);
   const isValidatedResp = doc.validated_by_responsible;
   const isValidatedRh = doc.validated_by_rh;
 

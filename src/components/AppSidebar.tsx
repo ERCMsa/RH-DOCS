@@ -17,6 +17,10 @@ interface NavItem {
   module?: ModuleKey;
   /** Liste des types de documents concernés (permission par type). */
   anyOfModules?: ModuleKey[];
+  /** Type de document requis pour afficher l'entrée (permission par type). */
+  docType?: string;
+  /** Action testée pour `docType` (par défaut « view »). */
+  docAction?: "view" | "create" | "edit" | "delete";
   adminOnly?: boolean;
   rhOrAdmin?: boolean;
 }
@@ -36,13 +40,14 @@ const navGroups: NavGroup[] = [
         to: "/documents", label: "Documents", icon: FileText, module: "documents",
         anyOfModules: ["doc_bon_sortie", "doc_bon_entree", "doc_autorisation_absence", "doc_avertissement"],
       },
-      { to: "/contracts", label: "Contracts List", icon: Files, module: "documents", anyOfModules: ["doc_contract"] },
+      { to: "/contracts", label: "Contracts List", icon: Files, module: "documents", anyOfModules: ["doc_contract", "doc_baladna_contract"] },
     ],
   },
   {
     label: "Génération",
     items: [
-      { to: "/generate/contract", label: "Contrat", icon: FilePlus, module: "documents" },
+      { to: "/generate/contract", label: "Contrat", icon: FilePlus, module: "documents", docType: "contract", docAction: "create" },
+      { to: "/generate/baladna_contract", label: "Contrat Baladna", icon: FilePlus, module: "documents", docType: "baladna_contract", docAction: "create" },
       { to: "/generate/bon_sortie", label: "Bon de sortie", icon: LogOut, module: "documents" },
       { to: "/generate/avertissement", label: "Avertissement", icon: AlertTriangle, module: "documents" },
     ],
@@ -82,11 +87,16 @@ interface AppSidebarProps {
 
 export default function AppSidebar({ onClose, collapsed = false, onToggleCollapsed }: AppSidebarProps) {
   const location = useLocation();
-  const { hasPermission, isAdmin, role, user, permissions } = useAuth();
+  const { hasPermission, isAdmin, role, user, permissions, canDocument } = useAuth();
 
   const isVisible = (item: NavItem) => {
     if (item.adminOnly) return isAdmin();
     if (item.rhOrAdmin) return isAdmin() || role === "RH";
+    if (item.docType) {
+      // La route exige d'abord la permission « documents » (garde de route).
+      if (!isAdmin() && !hasPermission("documents", "view")) return false;
+      return canDocument(item.docType, item.docAction ?? "view");
+    }
     if (item.anyOfModules && item.module) {
       // La route exige d'abord la permission « documents » (garde de route).
       if (!isAdmin() && !hasPermission(item.module, "view")) return false;

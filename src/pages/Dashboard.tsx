@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 const quickActions = [
   { to: "/workers", label: "Gérer employés", description: "Employés & contrats", icon: Users, tone: "text-primary bg-primary/10", module: "employees" as const },
   { to: "/generate/contract", label: "Nouveau contrat", description: "Contrat de travail", icon: FilePlus, tone: "text-primary bg-primary/10", docType: "contract" as string },
+  { to: "/generate/baladna_contract", label: "Contrat Baladna", description: "Contrat Baladna", icon: FilePlus, tone: "text-primary bg-primary/10", docType: "baladna_contract" as string },
   { to: "/generate/bon_sortie", label: "Bon de sortie", description: "Sortie d'employé", icon: LogOut, tone: "text-warning bg-warning/12", docType: "bon_sortie" as string },
   { to: "/generate/avertissement", label: "Avertissement", description: "Sanction disciplinaire", icon: AlertTriangle, tone: "text-destructive bg-destructive/10", docType: "avertissement" as string },
 ] as const;
@@ -89,10 +90,10 @@ export default function Dashboard() {
           />
           <StatCard
             label={DOCUMENT_TYPES.contract.label}
-            value={docCounts.contract ?? 0}
+            value={(docCounts.contract ?? 0) + (docCounts.baladna_contract ?? 0)}
             icon={FilePlus}
             iconClassName="bg-primary/10 text-primary"
-            hint={`${pct("contract")}% des documents générés`}
+            hint={`${pct("contract") + pct("baladna_contract")}% des documents générés`}
           />
           <StatCard
             label={DOCUMENT_TYPES.bon_sortie.label}

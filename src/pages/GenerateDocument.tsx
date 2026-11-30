@@ -23,9 +23,10 @@ import DocumentPreview from "@/components/DocumentPreview";
 import ContractPreview from "@/components/ContractPreview";
 import AvenantPreview, { AvenantData, EMPTY_AVENANT } from "@/components/AvenantPreview";
 import { WILAYAS_DATA, getCommunesByWilaya } from "@/data/wilayas";
-import { DUREE_OPTIONS, dureeArabicLabel, computeContractEnd } from "@/lib/contract-helpers";
+import { DUREE_OPTIONS, dureeArabicLabel, computeContractEnd, DEFAULT_SS_NUMBER, DEFAULT_IDENTITY_DOC_TYPE, SS_NUMBER_PATTERN, SS_NUMBER_OPTIONS, IDENTITY_DOC_OPTIONS, isContractDocType } from "@/lib/contract-helpers";
 import { expandAbsenceDays } from "@/lib/absence-days";
 import defaultLogo from "@/assets/logo-ercm.png";
+import Forbidden from "@/pages/Forbidden";
 
 type DocType = keyof typeof DOCUMENT_TYPES;
 
@@ -36,6 +37,7 @@ const getDefaultValues = (docType: DocType): Record<string, string> => {
   const year = new Date().getFullYear();
   switch (docType) {
     case "contract":
+    case "baladna_contract":
       return {
         num_contrat: `001/${year}`,
         date_debut: todayStr(),
@@ -46,7 +48,8 @@ const getDefaultValues = (docType: DocType): Record<string, string> => {
         periode_essai: "true",
         periode_essai_duree: "3",
         sexe: "Masculin",
-
+        num_ss_employeur: DEFAULT_SS_NUMBER,
+        type_piece_identite: DEFAULT_IDENTITY_DOC_TYPE,
       };
     case "bon_sortie":
       return { sortie_date: todayStr(), sortie_time: nowTime() };
@@ -63,6 +66,7 @@ const getDefaultValues = (docType: DocType): Record<string, string> => {
 
 const formFieldsByType: Record<DocType, { key: string; label: string; type?: string; placeholder?: string }[]> = {
   contract: [], // handled separately
+  baladna_contract: [], // handled separately (même formulaire que le contrat)
   bon_sortie: [
     { key: "sortie_date", label: "Date de sortie", type: "date" },
     { key: "sortie_time", label: "Heure de sortie", type: "time" },
@@ -232,11 +236,66 @@ function ContractForm({ formData, setFormData, worker }: {
         )}
       </div>
 
+      <SectionHeader>معلومات المستخدم (Informations Employeur)</SectionHeader>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="sm:col-span-2">
+          <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 block">
+            رقم الضمان الإجتماعي للمستخدم (N° Sécurité Sociale Employeur)
+          </Label>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Select
+              value={(SS_NUMBER_OPTIONS as readonly string[]).includes(formData.num_ss_employeur ?? "") ? formData.num_ss_employeur : "__custom"}
+              onValueChange={(v) => {
+                if (v !== "__custom") set("num_ss_employeur")(v);
+              }}
+            >
+              <SelectTrigger className="h-11 sm:w-56"><SelectValue placeholder="اختر رقما" /></SelectTrigger>
+              <SelectContent>
+                {SS_NUMBER_OPTIONS.map((n) => (
+                  <SelectItem key={n} value={n}>{n}</SelectItem>
+                ))}
+                <SelectItem value="__custom">رقم آخر (إدخال يدوي)</SelectItem>
+              </SelectContent>
+            </Select>
+            <Input
+              value={formData.num_ss_employeur ?? ""}
+              onChange={(e) => set("num_ss_employeur")(e.target.value.replace(/\D/g, ""))}
+              placeholder="أدخل رقم الضمان الإجتماعي"
+              inputMode="numeric"
+              className="h-11 flex-1"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            القيم المقترحة: {SS_NUMBER_OPTIONS.join(" / ")} — يمكن تعديل الرقم يدويا.
+          </p>
+        </div>
+      </div>
+
       <SectionHeader>2. معلومات العامل (Informations Salarié)</SectionHeader>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {inp("date_nais", "تاريخ الميلاد (Date Naissance)", { type: "date" })}
         <WilayaSelect label="ولاية الميلاد (Wilaya Naissance)" value={formData.wilaya_nais ?? ""} onChange={set("wilaya_nais")} />
         <CommuneSelect label="مكان الميلاد (Lieu Naissance)" wilayaAr={formData.wilaya_nais ?? ""} value={formData.lieu_nais ?? ""} onChange={set("lieu_nais")} />
+      </div>
+
+      <div>
+        <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 block">
+          رقم ب.ت.و (N° CNI Biométrique) — نوع الوثيقة
+        </Label>
+        <RadioGroup
+          value={formData.type_piece_identite ?? DEFAULT_IDENTITY_DOC_TYPE}
+          onValueChange={set("type_piece_identite")}
+          className="flex flex-wrap gap-4"
+        >
+          {IDENTITY_DOC_OPTIONS.map((option) => (
+            <div key={option.value} className="flex items-center gap-2">
+              <RadioGroupItem value={option.value} id={`identity-doc-${option.value}`} />
+              <Label htmlFor={`identity-doc-${option.value}`} className="text-sm font-medium mb-0 cursor-pointer">
+                {option.ar} — {option.fr}
+              </Label>
+            </div>
+          ))}
+        </RadioGroup>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -276,10 +335,12 @@ export default function GenerateDocument() {
   const { visibleDepartments, isGlobalScope, canDocument } = useAuth();
   const routeType = type as DocType;
   const isBonSection = routeType === "bon_sortie" || routeType === "bon_entree" || routeType === "autorisation_absence";
+  const isContractSection = routeType === "contract" || routeType === "baladna_contract";
   const isEdit = !!editId;
 
   const [bonType, setBonType] = useState<DocType>(routeType);
-  const docType = isBonSection ? bonType : routeType;
+  const [contractType, setContractType] = useState<DocType>(routeType);
+  const docType = isBonSection ? bonType : isContractSection ? contractType : routeType;
 
   const [workerId, setWorkerId] = useState("");
   const [formData, setFormData] = useState<Record<string, string>>(() => getDefaultValues(routeType));
@@ -289,10 +350,17 @@ export default function GenerateDocument() {
     setFormData(getDefaultValues(next));
   };
 
+  // Contrat simple et contrat Baladna partagent exactement le même formulaire :
+  // on conserve les saisies lors du changement d'onglet.
+  const switchContractType = (next: DocType) => {
+    setContractType(next);
+  };
+
   // Reset local state when navigating between document types (avoids showing
   // the previous document's fields, e.g. contract data inside "Bon de sortie").
   useEffect(() => {
     setBonType(routeType);
+    setContractType(routeType);
     if (!isEdit) {
       setFormData(getDefaultValues(routeType));
       setWorkerId("");
@@ -365,7 +433,7 @@ export default function GenerateDocument() {
   const { data: workers } = useQuery({ queryKey: ["workers"], queryFn: getWorkers });
   const selectedWorker = workers?.find((w) => w.id === workerId);
 
-  const isContract = docType === "contract";
+  const isContract = isContractDocType(docType);
   const isAbsenceAuth = docType === "autorisation_absence";
   const absenceDays = useMemo(
     () => (isAbsenceAuth && formData.absence_date
@@ -407,6 +475,13 @@ export default function GenerateDocument() {
         if (k === "worker" || k === "avenant") continue;
         if (typeof v === "string") flat[k] = v;
       }
+      // Rétro-compatibilité : les contrats créés avant l'ajout de ces champs
+      // s'affichent avec les valeurs par défaut historiques. Elles ne sont
+      // persistées que si l'utilisateur enregistre le contrat.
+      if (isContractDocType(data.document_type)) {
+        flat.num_ss_employeur = flat.num_ss_employeur || DEFAULT_SS_NUMBER;
+        flat.type_piece_identite = flat.type_piece_identite || DEFAULT_IDENTITY_DOC_TYPE;
+      }
       setFormData((p) => ({ ...p, ...flat }));
       if (data.worker_id) setWorkerId(data.worker_id);
       if (content.avenant && typeof content.avenant === "object") {
@@ -419,6 +494,15 @@ export default function GenerateDocument() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
+      if (isContract) {
+        const ss = (formData.num_ss_employeur || DEFAULT_SS_NUMBER).trim();
+        if (!SS_NUMBER_PATTERN.test(ss)) {
+          throw new Error(
+            "Le numéro de sécurité sociale de l'employeur doit contenir entre 8 et 20 chiffres",
+          );
+        }
+      }
+
       if (isAbsenceAuth) {
         if (!formData.absence_date) throw new Error("Sélectionnez une date d'absence");
         if (formData.absence_mode === "range") {
@@ -549,6 +633,14 @@ export default function GenerateDocument() {
     return <p className="text-destructive">Type de document invalide</p>;
   }
 
+  // Un utilisateur ne peut ouvrir directement qu'un type de contrat pour lequel
+  // il possède la permission de création. Les autres types restent masqués.
+  if (isContractSection && !isEdit && !canDocument(routeType, "create")) {
+    return (
+      <Forbidden message="Vous n'avez pas la permission de créer ce type de contrat." />
+    );
+  }
+
   const fields = formFieldsByType[docType];
 
   const handleDownloadPdf = () => {
@@ -570,6 +662,19 @@ export default function GenerateDocument() {
             <TabsTrigger value="bon_sortie">Bon de sortie</TabsTrigger>
             <TabsTrigger value="bon_entree">Bon d'entrée</TabsTrigger>
             <TabsTrigger value="autorisation_absence">Autorisation d'absence</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
+
+      {isContractSection && !isEdit && (canDocument("contract", "create") || canDocument("baladna_contract", "create")) && (
+        <Tabs value={docType} onValueChange={(v) => switchContractType(v as DocType)} className="space-y-6">
+          <TabsList>
+            {canDocument("contract", "create") && (
+              <TabsTrigger value="contract">Contrat Simple</TabsTrigger>
+            )}
+            {canDocument("baladna_contract", "create") && (
+              <TabsTrigger value="baladna_contract">Contrat Baladna</TabsTrigger>
+            )}
           </TabsList>
         </Tabs>
       )}
@@ -711,7 +816,7 @@ export default function GenerateDocument() {
 
           {selectedWorker && (
             <div id="document-preview">
-              <ContractPreview worker={selectedWorker} data={formData} lang={lang} logoDataUrl={logoDataUrl} />
+              <ContractPreview worker={selectedWorker} data={formData} lang={lang} logoDataUrl={logoDataUrl} variant={docType === "baladna_contract" ? "baladna" : "simple"} />
               {showAvenant && (
                 <div ref={avenantRef}>
                   <AvenantPreview worker={selectedWorker} avenant={avenant} contractData={formData} logoDataUrl={logoDataUrl} />

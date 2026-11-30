@@ -280,20 +280,26 @@ export default function ContractPreview({ worker, data, lang = "ar", logoDataUrl
     </>
   );
 {/* Signatures */}
+{/* Lieu et date */}
   const SignatureSection: React.ReactNode = ( 
-    <div style={{ marginTop: isAr ? 30 : 50, display: "flex", justifyContent: "space-between", padding: "0 20px", pageBreakInside: "avoid" }}>
-      <div style={{ textAlign: "center", width: "40%" }}>
-        <div style={{ fontWeight: "bold", fontSize: "14pt", marginBottom: 60, textDecoration: "underline" }}>
-          {isAr ? "المستخدم ( الطرف الأول)" : "L'employeur (Première partie)"}
+    <>
+      <div style={{ marginTop: isAr ? 12 : 30, fontSize: "12pt", fontWeight: "bold" }}>
+        {isAr ? <>حرر ب : <D value={data.lieu_sign || "أولاد موسى"} /> في <D value={data.date_sign} /></> : <>Fait à : <D value={data.lieu_sign || "Ouled Moussa"} /> le <D value={data.date_sign} /></>}
+      </div>
+      <div style={{ marginTop: isAr ? 30 : 50, display: "flex", justifyContent: "space-between", padding: "0 20px", pageBreakInside: "avoid" }}>
+        <div style={{ textAlign: "center", width: "40%" }}>
+          <div style={{ fontWeight: "bold", fontSize: "14pt", marginBottom: 60, textDecoration: "underline" }}>
+            {isAr ? "المستخدم ( الطرف الأول)" : "L'employeur (Première partie)"}
+          </div>
+        </div>
+        <div style={{ textAlign: "center", width: "40%" }}>
+          <div style={{ fontWeight: "bold", fontSize: "14pt", marginBottom: 10, textDecoration: "underline" }}>
+            {isAr ? "العامل (الطرف الثاني)" : "Le travailleur (Seconde partie)"}
+          </div>
+          <div>{isAr ? "قرأ و صودق عليه" : "Lu et approuvé"}</div>
         </div>
       </div>
-      <div style={{ textAlign: "center", width: "40%" }}>
-        <div style={{ fontWeight: "bold", fontSize: "14pt", marginBottom: 10, textDecoration: "underline" }}>
-          {isAr ? "العامل (الطرف الثاني)" : "Le travailleur (Seconde partie)"}
-        </div>
-        <div>{isAr ? "قرأ و صودق عليه" : "Lu et approuvé"}</div>
-      </div>
-    </div>
+    </>
   )
 
   return (
@@ -412,10 +418,7 @@ export default function ContractPreview({ worker, data, lang = "ar", logoDataUrl
       <div className="a4-sheet" style={pageStyle}>
         {articles9to15}
 
-        {/* Lieu et date */}
-        <div style={{ marginTop: isAr ? 12 : 30, fontSize: "12pt", fontWeight: "bold" }}>
-          {isAr ? <>حرر ب : <D value={data.lieu_sign || "أولاد موسى"} /> في <D value={data.date_sign} /></> : <>Fait à : <D value={data.lieu_sign || "Ouled Moussa"} /> le <D value={data.date_sign} /></>}
-        </div>
+       
         {!isBaladna && SignatureSection}
       </div>
 

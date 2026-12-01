@@ -29,6 +29,17 @@ export default function ContractPageOne({ worker, data, logoDataUrl }: Props) {
     fontSize: "12pt",
     boxShadow: "0 0 15px rgba(0,0,0,0.15)",
     margin: "0 auto",
+    position: "relative",
+  };
+
+  const pageNumberStyle: React.CSSProperties = {
+    position: "absolute",
+    bottom: "1mm",
+    left: 0,
+    right: 0,
+    textAlign: "center",
+    fontSize: "9pt",
+    lineHeight: 1,
   };
 
   return (
@@ -95,6 +106,7 @@ export default function ContractPageOne({ worker, data, logoDataUrl }: Props) {
         طبقا لبطاقة الاقامة المؤرخة في: <D value={data.date_res} /><br />
         الهاتف : <D value={data.tel || worker.phone} /> الإمايل : <D value={data.email} />
       </div>
+      <div style={pageNumberStyle}>1</div>
     </div>
   );
 }

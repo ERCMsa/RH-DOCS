@@ -92,6 +92,17 @@ export default function ContractDocument({ kind, worker, data, logoDataUrl }: Pr
     fontSize: "12pt",
     boxShadow: "0 0 15px rgba(0,0,0,0.15)",
     margin: "0 auto",
+    position: "relative",
+  };
+
+  const pageNumberStyle: React.CSSProperties = {
+    position: "absolute",
+    bottom: "1mm",
+    left: 0,
+    right: 0,
+    textAlign: "center",
+    fontSize: "9pt",
+    lineHeight: 1,
   };
 
   return (
@@ -136,6 +147,7 @@ export default function ContractDocument({ kind, worker, data, logoDataUrl }: Pr
               </div>
             );
           })}
+          <div style={pageNumberStyle}>{pageIndex + 2}</div>
         </div>
       ))}
     </>

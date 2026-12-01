@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<title>Paged.js contract test</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  html, body { margin: 0; background: #eef; }
+</style>
+</head>
+<body>
+<div id="target"></div>
+<script type="module">
+import { Previewer } from "./node_modules/pagedjs/dist/paged.esm.js";
+
+const PAGE_CSS = `
+@page { size: 210mm 297mm; margin: 0 5mm 5mm 5mm; }
+.pagedjs_pages { display: block; width: 210mm; margin: 0 auto; }
+.pagedjs_page { margin: 0 auto 16px !important; background: #fff !important; box-shadow: 0 0 15px rgba(0,0,0,.15); }
+.pagedjs_page:last-child { margin-bottom: 0 !important; }
+.pagedjs_sheet { background: #fff; }
+.pagedjs_page_content { font-family: 'Amiri', 'Times New Roman', serif; direction: rtl; text-align: justify; font-size: 12pt; line-height: 1.6; color: #000; }
+.pagedjs_margin-top, .pagedjs_margin-bottom, .pagedjs_margin-left, .pagedjs_margin-right,
+.pagedjs_margin-top-left-corner, .pagedjs_margin-top-right-corner,
+.pagedjs_margin-bottom-left-corner, .pagedjs_margin-bottom-right-corner,
+.pagedjs_margin-top-left, .pagedjs_margin-top-center, .pagedjs_margin-top-right,
+.pagedjs_margin-bottom-left, .pagedjs_margin-bottom-center, .pagedjs_margin-bottom-right,
+.pagedjs_margin-left-top, .pagedjs_margin-left-middle, .pagedjs_margin-left-bottom,
+.pagedjs_margin-right-top, .pagedjs_margin-right-middle, .pagedjs_margin-right-bottom { display: none !important; }
+`;
+
+const para = "يلتزم الطرف الثاني بمهامه المنوطة إليه في المواقيت المحددة قانونا، ويحترم مواقيت العمل والانضباط داخل المؤسسة. وفي حالة الغياب على العامل إخطار المستخدم في اليوم ذاته مبررا غيابه بشهادة طبية مؤشر عليها من طرف صندوق الضمان الاجتماعي أو أي وثيقة أخرى داعمة، وإذا تعذر ذلك يرسل تبريره في ظرف ثمانية وأربعين ساعة. وخلاف ذلك يتم أعذاره بواسطة رسالة مضمنة الوصول بالعنوان المصرح به من طرف العامل في شهادة الإقامة الموجودة بالملف.";
+
+const article = (n, title) => `
+  <div style="margin-bottom:6px">
+    <span style="font-weight:bold;font-size:14pt;text-decoration:underline;margin-bottom:2px;display:block">المادة ${String(n).padStart(2, "0")}: ${title}</span>
+    <div style="font-size:12pt">${para}<br/>${para}<br/>${para}</div>
+  </div>`;
+
+let flow = `<div style="text-align:center;margin:8px 0 12px;font-weight:bold;font-size:16pt;text-decoration:underline">تم الاتفــــــــــــــــــــــــــــــــاق على ما يلي</div>`;
+const titles = ["موضوع العقد", "مدة العقد", "فترة التجربة", "مواقيت العمل", "الأجر", "التعويضات", "العمل التناوبي", "العطلة السنوية", "السر المهني", "الالتزامات", "انتهاء العقد", "حالة توقف النشاط", "حقوق وواجبات المتعاقد", "تسوية النزاعات", "دخول العقد حيز التنفيذ"];
+titles.forEach((t, i) => { flow += article(i + 1, t); });
+flow += `<div style="margin-top:12px;font-size:12pt;font-weight:bold">حرر ب : <span style="font-weight:bold;border-bottom:1px dotted #000;padding:0 5px;display:inline-block">أولاد موسى</span></div>`;
+
+const target = document.getElementById("target");
+const previewer = new Previewer();
+if (document.fonts?.ready) { try { await document.fonts.ready; } catch {} }
+const result = await previewer.preview(flow, [{ "contract-page.css": PAGE_CSS }], target);
+
+// Measure how full each page is (content extends to within a few px of the bottom).
+const pages = Array.from(target.querySelectorAll(".pagedjs_page"));
+const measurements = pages.map((page, index) => {
+  const content = page.querySelector(".pagedjs_page_content");
+  const contentRect = content.getBoundingClientRect();
+  let lowest = 0;
+  content.querySelectorAll("div, span, p").forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.height > 0) lowest = Math.max(lowest, r.bottom - contentRect.top);
+  });
+  return {
+    page: index + 1,
+    contentHeight: Math.round(contentRect.height),
+    usedHeight: Math.round(lowest),
+    fillPct: Math.round((lowest / contentRect.height) * 100),
+    scrollOverflow: content.scrollHeight - content.clientHeight,
+  };
+});
+window.__result = { total: result.total, pages: pages.length, measurements, done: true };
+</script>
+</body>
+</html>

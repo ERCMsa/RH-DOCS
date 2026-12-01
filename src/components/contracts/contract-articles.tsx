@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, isValidElement, type ReactNode } from "react";
 import type { Worker } from "@/lib/supabase-helpers";
 import { dureeArabic } from "@/lib/contract-helpers";
 import { D } from "@/components/contracts/contract-primitives";
@@ -297,6 +297,44 @@ interface ArticleBlock {
   content: ReactNode;
 }
 
+/**
+ * Découpe le contenu d'un article à chaque `<br />` (donc à chaque paragraphe)
+ * pour que la pagination puisse remplir les pages sans laisser de grand vide :
+ * seul le dernier paragraphe peut être repoussé sur la page suivante.
+ */
+function splitAtLineBreaks(node: ReactNode): ReactNode[][] {
+  const groups: ReactNode[][] = [[]];
+
+  const push = (child: ReactNode) => {
+    groups[groups.length - 1].push(child);
+  };
+
+  const visit = (child: ReactNode): void => {
+    if (child === null || child === undefined || typeof child === "boolean") return;
+    if (Array.isArray(child)) {
+      child.forEach(visit);
+      return;
+    }
+    if (isValidElement(child)) {
+      if (child.type === "br") {
+        groups.push([]);
+        return;
+      }
+      if (child.type === Fragment) {
+        visit((child.props as { children?: ReactNode }).children);
+        return;
+      }
+      // Élément inline (par exemple <D />) : conservé tel quel.
+      push(child);
+      return;
+    }
+    push(child);
+  };
+
+  visit(node);
+  return groups.filter((group) => group.length > 0);
+}
+
 /** Construit les blocs d'articles prêts à être paginés. */
 export function buildArticleBlocks(
   kind: ContractKind,
@@ -305,19 +343,24 @@ export function buildArticleBlocks(
   const order = articleOrder(kind);
   const fullCtx: ContractArticleContext = { ...ctx, totalArticles: order.length };
 
-  return order.map((key, index) => {
+  return order.flatMap<ArticleBlock>((key, index) => {
     const article = CONTRACT_ARTICLES[key];
-    if (!article) return { key, content: null };
-    return {
-      key,
+    if (!article) return [{ key, content: null }];
+
+    const paragraphs = splitAtLineBreaks(article.render(fullCtx));
+
+    return paragraphs.map((paragraph, paragraphIndex) => ({
+      key: paragraphIndex === 0 ? key : `${key}-${paragraphIndex}`,
       content: (
-        <div style={{ marginBottom: 6 }}>
-          <span style={{ fontWeight: "bold", fontSize: "14pt", textDecoration: "underline", marginBottom: 2, display: "block" }}>
-            المادة {String(index + 1).padStart(2, "0")}: {article.title}
-          </span>
-          <div style={{ fontSize: "12pt" }}>{article.render(fullCtx)}</div>
+        <div style={{ marginBottom: paragraphIndex === paragraphs.length - 1 ? 6 : 0 }}>
+          {paragraphIndex === 0 && (
+            <span style={{ fontWeight: "bold", fontSize: "14pt", textDecoration: "underline", marginBottom: 2, display: "block" }}>
+              المادة {String(index + 1).padStart(2, "0")}: {article.title}
+            </span>
+          )}
+          <div style={{ fontSize: "12pt" }}>{paragraph}</div>
         </div>
       ),
-    };
+    }));
   });
 }

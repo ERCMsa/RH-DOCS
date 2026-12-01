@@ -173,8 +173,20 @@ export default function AdminPermissions() {
     setCreating(true);
     const { data, error } = await supabase.functions.invoke("create-user", { body: newUser });
     setCreating(false);
-    if (error || (data as any)?.error) {
-      toast.error((data as any)?.error || error?.message || "Erreur");
+    // Sur une réponse non-2xx, supabase-js met le corps dans error.context :
+    // on récupère le message métier renvoyé par la fonction (ex. « Rôle inconnu »).
+    let message = (data as any)?.error as string | undefined;
+    if (!message && error) {
+      try {
+        const res = (error as any).context as Response | undefined;
+        const payload = res && typeof res.json === "function" ? await res.json() : null;
+        message = payload?.error;
+      } catch {
+        // corps non JSON : on garde le message générique
+      }
+    }
+    if (message || error) {
+      toast.error(message || error?.message || "Erreur");
       return;
     }
     toast.success("Utilisateur créé");

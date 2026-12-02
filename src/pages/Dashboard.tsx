@@ -10,6 +10,20 @@ import { EmptyState } from "@/components/EmptyState";
 import { StatCardsSkeleton, ListRowsSkeleton } from "@/components/Skeletons";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
+import { DEPARTMENTS } from "@/lib/departments";
+import { normalizeDepartment } from "@/lib/permissions";
+
+// Synthèse par département : effectif, responsable et production documentaire.
+type DepartmentSummary = {
+  key: string;
+  label: string;
+  heads: string[];
+  employees: number;
+  bonSorties: number;
+  contracts: number;
+  avertissements: number;
+  totalDocs: number;
+};
 
 // Actions rapides : chaque action est filtrée selon la permission de son
 // module-écran (même garde que la route qu'elle ouvre) — aucun lien mort.
@@ -51,6 +65,67 @@ export default function Dashboard() {
   const pct = (key: string) => (totalDocs > 0 ? Math.round(((docCounts[key] ?? 0) / totalDocs) * 100) : 0);
 
   const recentDocs = useMemo(() => scopedDocs.slice(0, 5), [scopedDocs]);
+
+  // Un département = une ligne. Les départements de référence restent listés
+  // (même vides) pour que la vue reste stable ; les valeurs inattendues
+  // trouvées en base sont ajoutées à la suite.
+  const departmentSummaries = useMemo(() => {
+    const map = new Map<string, DepartmentSummary>();
+    const ensure = (rawDept: string | null | undefined) => {
+      const label = normalizeDepartment(rawDept);
+      const key = label || "SANS DÉPARTEMENT";
+      let row = map.get(key);
+      if (!row) {
+        row = {
+          key,
+          label: key,
+          heads: [],
+          employees: 0,
+          bonSorties: 0,
+          contracts: 0,
+          avertissements: 0,
+          totalDocs: 0,
+        };
+        map.set(key, row);
+      }
+      return row;
+    };
+
+    if (isGlobalScope) {
+      DEPARTMENTS.forEach((d) => ensure(d));
+    } else {
+      visibleDepartments.forEach((d) => ensure(d));
+    }
+
+    scopedWorkers.forEach((w) => {
+      const row = ensure(w.department);
+      row.employees += 1;
+      if (w.is_department_head && w.full_name) row.heads.push(w.full_name);
+    });
+
+    scopedDocs.forEach((doc) => {
+      const row = ensure((doc as any).workers?.department);
+      row.totalDocs += 1;
+      if (doc.document_type === "bon_sortie") row.bonSorties += 1;
+      if (doc.document_type === "contract" || doc.document_type === "baladna_contract") row.contracts += 1;
+      if (doc.document_type === "avertissement") row.avertissements += 1;
+    });
+
+    return Array.from(map.values()).sort((a, b) => b.employees - a.employees || a.label.localeCompare(b.label, "fr"));
+  }, [scopedWorkers, scopedDocs, isGlobalScope, visibleDepartments]);
+
+  const departmentTotals = useMemo(
+    () => departmentSummaries.reduce(
+      (acc, d) => ({
+        employees: acc.employees + d.employees,
+        bonSorties: acc.bonSorties + d.bonSorties,
+        contracts: acc.contracts + d.contracts,
+        avertissements: acc.avertissements + d.avertissements,
+      }),
+      { employees: 0, bonSorties: 0, contracts: 0, avertissements: 0 },
+    ),
+    [departmentSummaries],
+  );
 
   const loading = loadingWorkers || loadingDocs;
 
@@ -208,6 +283,80 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+
+      
+      {/* Départements */}
+      <div className="panel p-6">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-[15px] font-semibold tracking-tight">Départements</h2>
+            <p className="text-xs text-muted-foreground">Effectifs, responsable et documents par département</p>
+          </div>
+          {can("employees", "view") && (
+            <Link to="/workers" className="shrink-0 text-xs font-medium text-primary hover:underline">
+              Voir les employés
+            </Link>
+          )}
+        </div>
+
+        {loading ? (
+          <ListRowsSkeleton rows={5} />
+        ) : departmentSummaries.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+                  <th className="py-2.5 pr-4 font-semibold">Département</th>
+                  <th className="px-4 py-2.5 font-semibold">Responsable</th>
+                  <th className="px-4 py-2.5 text-right font-semibold">Employés</th>
+                  <th className="px-4 py-2.5 text-right font-semibold">Bons de sortie</th>
+                  <th className="px-4 py-2.5 text-right font-semibold">Contrats</th>
+                  <th className="px-4 py-2.5 text-right font-semibold">Avertissements</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/70">
+                {departmentSummaries.map((d) => (
+                  <tr key={d.key} className="transition-colors hover:bg-muted/40">
+                    <td className="py-3 pr-4">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                          <Building2 className="h-4 w-4" />
+                        </span>
+                        <span className="font-medium">{d.label}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {d.heads.length > 0 ? d.heads.join(", ") : "—"}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums font-medium">{d.employees}</td>
+                    <td className="px-4 py-3 text-right tabular-nums font-medium">{d.bonSorties}</td>
+                    <td className="px-4 py-3 text-right tabular-nums font-medium">{d.contracts}</td>
+                    <td className="px-4 py-3 text-right tabular-nums font-medium">{d.avertissements}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t border-border text-[13px] font-semibold">
+                  <td className="py-3 pr-4">Total</td>
+                  <td className="px-4 py-3 text-muted-foreground">{departmentSummaries.length} départements</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{departmentTotals.employees}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{departmentTotals.bonSorties}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{departmentTotals.contracts}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{departmentTotals.avertissements}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        ) : (
+          <EmptyState
+            icon={Building2}
+            title="Aucun département"
+            description="Aucun département ne vous est attribué."
+            className="border-0 bg-transparent py-6"
+          />
+        )}
+      </div>
+
     </div>
   );
 }

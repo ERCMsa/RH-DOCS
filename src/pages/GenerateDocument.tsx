@@ -24,7 +24,7 @@ import SimpleContract from "@/components/SimpleContract";
 import BaladnaContract from "@/components/BaladnaContract";
 import AvenantPreview, { AvenantData, EMPTY_AVENANT } from "@/components/AvenantPreview";
 import { WILAYAS_DATA, getCommunesByWilaya } from "@/data/wilayas";
-import { DUREE_OPTIONS, dureeArabicLabel, computeContractEnd, DEFAULT_SS_NUMBER, DEFAULT_IDENTITY_DOC_TYPE, SS_NUMBER_PATTERN, SS_NUMBER_OPTIONS, IDENTITY_DOC_OPTIONS, isContractDocType } from "@/lib/contract-helpers";
+import { DUREE_OPTIONS, dureeArabicLabel, computeContractEnd, DEFAULT_SS_NUMBER, BALADNA_SS_NUMBER, DEFAULT_IDENTITY_DOC_TYPE, SS_NUMBER_PATTERN, SS_NUMBER_OPTIONS, IDENTITY_DOC_OPTIONS, isContractDocType } from "@/lib/contract-helpers";
 import { expandAbsenceDays } from "@/lib/absence-days";
 import defaultLogo from "@/assets/logo-ercm.png";
 import Forbidden from "@/pages/Forbidden";
@@ -38,7 +38,7 @@ const getDefaultValues = (docType: DocType): Record<string, string> => {
   const year = new Date().getFullYear();
   switch (docType) {
     case "contract":
-    case "baladna_contract":
+    case "baladna_contract": {
       return {
         num_contrat: `001/${year}`,
         date_debut: todayStr(),
@@ -49,9 +49,11 @@ const getDefaultValues = (docType: DocType): Record<string, string> => {
         periode_essai: "true",
         periode_essai_duree: "3",
         sexe: "Masculin",
-        num_ss_employeur: DEFAULT_SS_NUMBER,
+        // Le contrat Baladna utilise un N° de sécurité sociale employeur figé.
+        num_ss_employeur: docType === "baladna_contract" ? BALADNA_SS_NUMBER : DEFAULT_SS_NUMBER,
         type_piece_identite: DEFAULT_IDENTITY_DOC_TYPE,
       };
+    }
     case "bon_sortie":
       return { sortie_date: todayStr(), sortie_time: nowTime() };
     case "bon_entree":
@@ -129,10 +131,11 @@ function SectionHeader({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ContractForm({ formData, setFormData, worker }: {
+function ContractForm({ formData, setFormData, worker, isBaladna }: {
   formData: Record<string, string>;
   setFormData: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   worker: any;
+  isBaladna: boolean;
 }) {
   const set = (key: string) => (val: string) => setFormData(p => ({ ...p, [key]: val }));
   const inp = (key: string, label: string, opts?: { type?: string; placeholder?: string }) => (
@@ -237,40 +240,46 @@ function ContractForm({ formData, setFormData, worker }: {
         )}
       </div>
 
-      <SectionHeader>معلومات المستخدم (Informations Employeur)</SectionHeader>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="sm:col-span-2">
-          <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 block">
-            رقم الضمان الإجتماعي للمستخدم (N° Sécurité Sociale Employeur)
-          </Label>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Select
-              value={(SS_NUMBER_OPTIONS as readonly string[]).includes(formData.num_ss_employeur ?? "") ? formData.num_ss_employeur : "__custom"}
-              onValueChange={(v) => {
-                if (v !== "__custom") set("num_ss_employeur")(v);
-              }}
-            >
-              <SelectTrigger className="h-11 sm:w-56"><SelectValue placeholder="اختر رقما" /></SelectTrigger>
-              <SelectContent>
-                {SS_NUMBER_OPTIONS.map((n) => (
-                  <SelectItem key={n} value={n}>{n}</SelectItem>
-                ))}
-                <SelectItem value="__custom">رقم آخر (إدخال يدوي)</SelectItem>
-              </SelectContent>
-            </Select>
-            <Input
-              value={formData.num_ss_employeur ?? ""}
-              onChange={(e) => set("num_ss_employeur")(e.target.value.replace(/\D/g, ""))}
-              placeholder="أدخل رقم الضمان الإجتماعي"
-              inputMode="numeric"
-              className="h-11 flex-1"
-            />
+      {/* Le N° SS employeur du contrat Baladna est figé côté code : le bloc
+          n'est pas affiché dans le formulaire Baladna. */}
+      {!isBaladna && (
+        <>
+          <SectionHeader>معلومات المستخدم (Informations Employeur)</SectionHeader>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2">
+              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 block">
+                رقم الضمان الإجتماعي للمستخدم (N° Sécurité Sociale Employeur)
+              </Label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Select
+                  value={(SS_NUMBER_OPTIONS as readonly string[]).includes(formData.num_ss_employeur ?? "") ? formData.num_ss_employeur : "__custom"}
+                  onValueChange={(v) => {
+                    if (v !== "__custom") set("num_ss_employeur")(v);
+                  }}
+                >
+                  <SelectTrigger className="h-11 sm:w-56"><SelectValue placeholder="اختر رقما" /></SelectTrigger>
+                  <SelectContent>
+                    {SS_NUMBER_OPTIONS.map((n) => (
+                      <SelectItem key={n} value={n}>{n}</SelectItem>
+                    ))}
+                    <SelectItem value="__custom">رقم آخر (إدخال يدوي)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Input
+                  value={formData.num_ss_employeur ?? ""}
+                  onChange={(e) => set("num_ss_employeur")(e.target.value.replace(/\D/g, ""))}
+                  placeholder="أدخل رقم الضمان الإجتماعي"
+                  inputMode="numeric"
+                  className="h-11 flex-1"
+                />
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                القيم المقترحة: {SS_NUMBER_OPTIONS.join(" / ")} — يمكن تعديل الرقم يدويا.
+              </p>
+            </div>
           </div>
-          <p className="text-xs text-muted-foreground mt-1">
-            القيم المقترحة: {SS_NUMBER_OPTIONS.join(" / ")} — يمكن تعديل الرقم يدويا.
-          </p>
-        </div>
-      </div>
+        </>
+      )}
 
       <SectionHeader>2. معلومات العامل (Informations Salarié)</SectionHeader>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -323,7 +332,8 @@ function ContractForm({ formData, setFormData, worker }: {
       <SectionHeader>3. الأجر (Salaire)</SectionHeader>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {inp("sal_base", "الأجر القاعدي (Salaire de base - DA)")}
-        {inp("sal_net", "الأجر الصافي (Salaire Net - DA)")}
+        {/* Le contrat Baladna ne comporte pas de salaire net dans le document. */}
+        {!isBaladna && inp("sal_net", "الأجر الصافي (Salaire Net - DA)")}
       </div>
     </div>
   );
@@ -355,6 +365,8 @@ export default function GenerateDocument() {
   // on conserve les saisies lors du changement d'onglet.
   const switchContractType = (next: DocType) => {
     setContractType(next);
+    // Le contrat Baladna n'a ni avenant ni salaire net paramétrable.
+    if (next === "baladna_contract") setShowAvenant(false);
   };
 
   // Reset local state when navigating between document types (avoids showing
@@ -434,6 +446,7 @@ export default function GenerateDocument() {
   const selectedWorker = workers?.find((w) => w.id === workerId);
 
   const isContract = isContractDocType(docType);
+  const isBaladnaContract = docType === "baladna_contract";
   const isAbsenceAuth = docType === "autorisation_absence";
   const absenceDays = useMemo(
     () => (isAbsenceAuth && formData.absence_date
@@ -482,9 +495,15 @@ export default function GenerateDocument() {
         flat.num_ss_employeur = flat.num_ss_employeur || DEFAULT_SS_NUMBER;
         flat.type_piece_identite = flat.type_piece_identite || DEFAULT_IDENTITY_DOC_TYPE;
       }
+      // Le N° SS du contrat Baladna est toujours figé (y compris pour les
+      // documents créés avant cette règle).
+      if (data.document_type === "baladna_contract") {
+        flat.num_ss_employeur = BALADNA_SS_NUMBER;
+      }
       setFormData((p) => ({ ...p, ...flat }));
       if (data.worker_id) setWorkerId(data.worker_id);
-      if (content.avenant && typeof content.avenant === "object") {
+      // Le contrat Baladna ne gère pas d'avenant.
+      if (content.avenant && typeof content.avenant === "object" && data.document_type !== "baladna_contract") {
         setAvenant({ ...EMPTY_AVENANT, ...content.avenant });
         setShowAvenant(true);
       }
@@ -495,7 +514,10 @@ export default function GenerateDocument() {
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (isContract) {
-        const ss = (formData.num_ss_employeur || DEFAULT_SS_NUMBER).trim();
+        const ss = (isBaladnaContract
+          ? BALADNA_SS_NUMBER
+          : (formData.num_ss_employeur || DEFAULT_SS_NUMBER)
+        ).trim();
         if (!SS_NUMBER_PATTERN.test(ss)) {
           throw new Error(
             "Le numéro de sécurité sociale de l'employeur doit contenir entre 8 et 20 chiffres",
@@ -516,7 +538,7 @@ export default function GenerateDocument() {
         }
       }
 
-      const avenantPayload = (isContract && showAvenant ? { ...avenant } : null) as any;
+      const avenantPayload = (isContract && !isBaladnaContract && showAvenant ? { ...avenant } : null) as any;
 
       let targetWorker = selectedWorker;
       let targetWorkerId = workerId;
@@ -571,7 +593,15 @@ export default function GenerateDocument() {
       }
 
       const contentPayload = isContract
-        ? { ...formData, sexe: "Masculin", worker: targetWorker, avenant: avenantPayload }
+        ? {
+            ...formData,
+            // Baladna : N° SS employeur toujours figé, même si le champ a été
+            // modifié dans l'onglet « Contrat Simple » avant le changement.
+            ...(isBaladnaContract ? { num_ss_employeur: BALADNA_SS_NUMBER } : {}),
+            sexe: "Masculin",
+            worker: targetWorker,
+            avenant: avenantPayload,
+          }
         : { ...formData, worker: targetWorker, avenant: avenantPayload };
 
       const saved = isEdit
@@ -758,7 +788,7 @@ export default function GenerateDocument() {
               </div>
             </div>
 
-            <ContractForm formData={formData} setFormData={setFormData} worker={selectedWorker} />
+            <ContractForm formData={formData} setFormData={setFormData} worker={selectedWorker} isBaladna={isBaladnaContract} />
 
             <div className="flex flex-wrap gap-3 pt-2 border-t border-border">
               {canDocument(docType, isEdit ? "edit" : "create") && (
@@ -772,13 +802,15 @@ export default function GenerateDocument() {
               <Button onClick={handleDownloadPdf} variant="outline" >
                 <Download className="w-4 h-4 mr-2" />PDF
               </Button>
-              <Button onClick={openAvenant} variant="secondary" >
-                <Plus className="w-4 h-4 mr-2" />Avenant
-              </Button>
+              {!isBaladnaContract && (
+                <Button onClick={openAvenant} variant="secondary" >
+                  <Plus className="w-4 h-4 mr-2" />Avenant
+                </Button>
+              )}
             </div>
 
-            {/* Avenant inline form */}
-            {showAvenant && (
+            {/* Avenant inline form (contrat simple uniquement) */}
+            {!isBaladnaContract && showAvenant && (
               <div className="mt-4 space-y-4 rounded-lg border-2 border-primary/40 bg-accent/40 p-4">
                 <h3 className="text-center font-bold text-lg">📎 ملحق رقم {avenant.numAvenant} - تفصيل الأجر</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -813,11 +845,15 @@ export default function GenerateDocument() {
           {selectedWorker && (
             <div id="document-preview">
               {docType === "baladna_contract" ? (
-                <BaladnaContract worker={selectedWorker} data={formData} logoDataUrl={logoDataUrl} />
+                <BaladnaContract
+                  worker={selectedWorker}
+                  data={{ ...formData, num_ss_employeur: BALADNA_SS_NUMBER }}
+                  logoDataUrl={logoDataUrl}
+                />
               ) : (
                 <SimpleContract worker={selectedWorker} data={formData} logoDataUrl={logoDataUrl} />
               )}
-              {showAvenant && (
+              {!isBaladnaContract && showAvenant && (
                 <div ref={avenantRef}>
                   <AvenantPreview worker={selectedWorker} avenant={avenant} contractData={formData} logoDataUrl={logoDataUrl} />
                 </div>

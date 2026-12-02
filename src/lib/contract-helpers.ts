@@ -18,6 +18,8 @@ export function referenceKindForDocumentType(type: string): string {
 // ===== Champs du contrat =====
 export const SS_NUMBER_OPTIONS = ["3537638638", "0150997443"] as const;
 export const DEFAULT_SS_NUMBER = SS_NUMBER_OPTIONS[0];
+/** N° de sécurité sociale employeur figé pour le contrat Baladna (non modifiable, non affiché). */
+export const BALADNA_SS_NUMBER = "0150997443";
 export const SS_NUMBER_PATTERN = /^[0-9]{8,20}$/;
 
 export const IDENTITY_DOC_OPTIONS = [
